@@ -15,14 +15,23 @@ ThreadPool::ThreadPool(std::size_t thread_count)
     {
         for (std::size_t i = 0; i < thread_count; ++i)
         {
-            workers_.emplace_back([i]()
-            {
-                std::cout << "Worker " << i << " started.\n";
-            });
+            workers_.emplace_back(
+                &ThreadPool::worker_loop,
+                this,
+                i
+            );
         }
     }
     catch (...)
     {
+        // Flag stop and join all existing threads on init fail.
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            stopping_ = true;
+        }
+
+        condition_.notify_all();
+
         for (std::thread& worker : workers_)
         {
             if (worker.joinable())
@@ -40,8 +49,29 @@ void ThreadPool::submit()
     
 }
 
+void ThreadPool::worker_loop(std::size_t worker_id)
+{
+    std::cout << "Worker " << worker_id << " started.\n";
+
+    std::unique_lock<std::mutex> lock(mutex_);
+
+    condition_.wait(lock, [this]()
+    { // Mutex and predicate to block and verify stop.
+        return stopping_;
+    });
+
+    std::cout << "Worker " << worker_id << " stopping.\n";
+}
+
 ThreadPool::~ThreadPool()
 {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        stopping_ = true;
+    }
+
+    condition_.notify_all();
+
     for (std::thread& worker : workers_)
     {
         if (worker.joinable())
