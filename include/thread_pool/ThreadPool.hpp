@@ -5,6 +5,8 @@
 #include <vector>
 #include <condition_variable>
 #include <mutex>
+#include <functional>
+#include <queue>
 
 class ThreadPool {
 public:
@@ -18,11 +20,14 @@ public:
     ThreadPool& operator=(const ThreadPool&) = delete;
 
 private:
-    void worker_loop(std::size_t worker_id);
+    using Task = std::function<void()>;
 
+    void worker_loop(std::size_t worker_id);
+    
+    std::vector<std::thread> workers_;
+
+    std::queue<Task> tasks_;
     std::mutex mutex_;
     std::condition_variable condition_;
     bool stopping_ = false;
-
-    std::vector<std::thread> workers_;
 };

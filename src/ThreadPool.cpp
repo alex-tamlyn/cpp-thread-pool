@@ -53,14 +53,30 @@ void ThreadPool::worker_loop(std::size_t worker_id)
 {
     std::cout << "Worker " << worker_id << " started.\n";
 
-    std::unique_lock<std::mutex> lock(mutex_);
+    while(true)
+    {
+        Task task;
 
-    condition_.wait(lock, [this]()
-    { // Mutex and predicate to block and verify stop.
-        return stopping_;
-    });
+        { // Mutex scope:
+            std::unique_lock<std::mutex> lock(mutex_);
 
-    std::cout << "Worker " << worker_id << " stopping.\n";
+            condition_.wait(lock, [this]()
+            { // Mutex and predicate to block and verify stop.
+                return stopping_ || !tasks_.empty();
+            });
+
+            if (stopping_ && tasks_.empty())
+            {
+                std::cout << "Worker " << worker_id << " stopping.\n";
+                return;
+            }
+
+            task = std::move(tasks_.front());
+            tasks_.pop();
+        }
+
+        task();
+    }
 }
 
 ThreadPool::~ThreadPool()
