@@ -15,3 +15,16 @@ target_include_directories(cpp-thread-pool
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+if(MSVC)
+    target_compile_options(cpp-thread-pool PRIVATE /W4)
+else()
+    target_compile_options(cpp-thread-pool PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+    )
+endif()
+
+find_package(Threads REQUIRED)
+target_link_libraries(cpp-thread-pool PRIVATE Threads::Threads)
