@@ -12,7 +12,7 @@ class ThreadPool {
 public:
     explicit ThreadPool(std::size_t thread_count);
 
-    void submit();
+    void submit(std::function<void()> task);
 
     ~ThreadPool();
 
