@@ -1,18 +1,25 @@
 #include "thread_pool/ThreadPool.hpp"
 
 #include <iostream>
+#include <chrono>
+#include <thread>
 
 int main()
 {
     ThreadPool pool(4);
 
-    for (int i = 0; i < 20; ++i)
+    auto result = pool.submit([]()
     {
-        pool.submit([i]()
-    {
-        std::cout << "Task " << i << " executing!\n";
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+
+        return 42;
     });
-    }
+
+    std::cout << "Waiting for result...\n";
+
+    int value = result.get();
+
+    std::cout << "Result: " << value << '\n';
 
     return 0;
 }

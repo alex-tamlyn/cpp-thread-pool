@@ -7,12 +7,18 @@
 #include <mutex>
 #include <functional>
 #include <queue>
+#include <future>
+#include <stdexcept>
+#include <type_traits>
+#include <utility>
 
 class ThreadPool {
 public:
     explicit ThreadPool(std::size_t thread_count);
 
-    void submit(std::function<void()> task);
+    template <typename F>
+    auto submit(F&& function)
+        -> std::future<std::invoke_result_t<std::decay_t<F>&>>;
 
     ~ThreadPool();
 
@@ -31,3 +37,5 @@ private:
     std::condition_variable condition_;
     bool stopping_ = false;
 };
+
+#include "ThreadPool.tpp"

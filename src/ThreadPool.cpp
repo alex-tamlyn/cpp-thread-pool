@@ -44,21 +44,6 @@ ThreadPool::ThreadPool(std::size_t thread_count)
     }
 }
 
-void ThreadPool::submit(std::function<void()> task)
-{
-    { // Mutex scope:
-        std::lock_guard<std::mutex> lock(mutex_);
-
-        if (stopping_){
-            throw std::runtime_error("ThreadPool is stopping.");
-        }
-
-        tasks_.push(std::move(task));
-    }
-
-    condition_.notify_one();
-}
-
 void ThreadPool::worker_loop(std::size_t worker_id)
 {
     std::cout << "Worker " << worker_id << " started.\n";
